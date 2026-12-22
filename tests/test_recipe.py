@@ -31,6 +31,14 @@ def test_seeds_mean_the_same_on_every_machine(data):
         assert generate(int(seed)) == rec
 
 
+def test_the_generator_still_makes_the_cases_of_the_recorded_run(data):
+    """Recipes stored in the raw data of the evaluation (README), not made again here."""
+    recorded = data("recorded_run.json")
+    assert recorded
+    for seed, rec in recorded.items():
+        assert generate(int(seed), upper_tri=True) == rec
+
+
 def test_every_operation_is_generated():
     seen = {s["op"] for seed in range(6000) for s in generate(seed, upper_tri=True)["steps"]}
     assert seen == set(OPS)

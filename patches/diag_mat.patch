@@ -12,10 +12,10 @@ index 96fbb2b..38151e8 100644
  
  
 diff --git a/cvxpy/tests/test_atoms.py b/cvxpy/tests/test_atoms.py
-index 6b04bd2..b799022 100644
+index 6b04bd2..cf7ee39 100644
 --- a/cvxpy/tests/test_atoms.py
 +++ b/cvxpy/tests/test_atoms.py
-@@ -1166,6 +1166,35 @@ class TestAtoms(BaseTest):
+@@ -1166,6 +1166,36 @@ class TestAtoms(BaseTest):
          X = cp.diag(Variable(5), 1)
          self.assertEqual(X.size, 36)
  
@@ -44,7 +44,8 @@ index 6b04bd2..b799022 100644
 +        """A solution reported as optimal satisfies the constraint as NumPy broadcasts it."""
 +        A = np.array([[1.0, 2.0], [4.0, 8.0]])
 +        X = Variable((3, 3))
-+        prob = cp.Problem(cp.Minimize(cp.sum_squares(X)), [cp.multiply(A, cp.diag(X, k=1)) + 1 <= 0])
++        constraints = [cp.multiply(A, cp.diag(X, k=1)) + 1 <= 0]
++        prob = cp.Problem(cp.Minimize(cp.sum_squares(X)), constraints)
 +        prob.solve(solver=cp.CLARABEL)
 +        self.assertItemsAlmostEqual(np.diag(X.value, k=1), [-1, -0.5], places=3)
 +
