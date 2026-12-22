@@ -1,5 +1,7 @@
 # cvxpin
 
+[![tests](https://github.com/SpiliosDimakopoulos/cvxpin/actions/workflows/tests.yml/badge.svg)](https://github.com/SpiliosDimakopoulos/cvxpin/actions/workflows/tests.yml)
+
 A solve-level differential fuzzer for [CVXPY](https://github.com/cvxpy/cvxpy). Every problem it solves has an optimum that is known before
 solving, so it finds the quiet kind of fault: status `optimal`, wrong answer.
 
@@ -118,4 +120,6 @@ CVXPY has property tests with hypothesis (`test_fuzz_reshape.py`, `test_shape.py
 differential test was found there. Fuzzing of modelling tools has been studied before, for example for constraint modellers such as CPMpy
 ([LIPIcs.CP.2024.29](https://doi.org/10.4230/LIPIcs.CP.2024.29)).
 
-`EXPLAIN.el.md` explains the project in Greek.
+## License
+
+Apache 2.0, the license of CVXPY.
