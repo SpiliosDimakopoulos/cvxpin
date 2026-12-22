@@ -39,8 +39,10 @@ along the wrong axis. `patches/diag_mat.patch` changes that line, adds two behav
 - The first version of the fuzzer (`history/pin4.py`) found it with 7 seeds, on the CPP, SCIPY and COO routes. Replayed on the default route of
   1.10.0, 6 give a wrong optimum and 1 a `ValueError`; with the repair, none fails: `pytest tests/test_history.py`.
 
+Reported as [#3813](https://github.com/cvxpy/cvxpy/issues/3813), with the repair in PR [#3814](https://github.com/cvxpy/cvxpy/pull/3814) (open on 22 Dec 2026).
+
 Related work in CVXPY: PR [#3768](https://github.com/cvxpy/cvxpy/pull/3768) (open on 22 Dec 2026) meets the same `(n, 1)` declaration while fixing 1-D
-indexing and leaves it in place. Built and tried on main, it leaves the cases here unchanged. No issue or PR for the wrong optimum was found in a
+indexing and leaves it in place. Built and tried on main, it leaves the cases here unchanged. No issue or PR for the wrong optimum was found, before that report, in a
 search of the tracker on 22 Dec 2026; that is a statement about the search, not a claim of priority. PR [#3808](https://github.com/cvxpy/cvxpy/pull/3808)
 (21 Dec 2026, by another contributor) reports a different silent wrong answer: `cp.diag` of a vector in geometric (DGP) programs.
 
