@@ -35,7 +35,7 @@ along the wrong axis. `patches/diag_mat.patch` changes that line, adds two behav
 `test_lin_ops.test_constructors` that asserted the old shape.
 
 - Seen with 1.9.2, 1.10.0 and a build of main at `42f0010` (22 Dec 2026). Versions before 1.9.2 behave differently in the details and are not covered here.
-- With the patch on that build, CVXPY's own test suite gives @@SUITE@@.
+- With the patch on that build, CVXPY's own test suite gives 3185 passed, 936 skipped, 0 failed (3183 passed and 936 skipped without it; the 2 extra are the new tests).
 - The first version of the fuzzer (`history/pin4.py`) found it with 7 seeds, on the CPP, SCIPY and COO routes. Replayed on the default route of
   1.10.0, 6 give a wrong optimum and 1 a `ValueError`; with the repair, none fails: `pytest tests/test_history.py`.
 
@@ -57,7 +57,7 @@ The `CPP` route is off by default: it is deprecated native code and can end the 
 
 ## Evaluation
 
-Seeds and sizes were fixed before the run. The raw data come from commit `a7c0039` on @@MACHINE@@; generator, oracle, injected faults and runner are
+Seeds and sizes were fixed before the run. The raw data come from commit `a7c0039` on one 2-core ARM server (Neoverse-N1, Linux, Python 3.12.3, CVXPY 1.10.0); generator, oracle, injected faults and runner are
 unchanged since. Summary and report were made from the raw data with the code of this version. Results are in `results/`.
 
     python -m cvxpin eval mutants --out ev --workers 2 --cases 600 --seed0 500000000
@@ -72,11 +72,24 @@ reached 33 of them, and all 33 were caught, on each of the three routes. The oth
 works, not as a detection rate: a factor of 1.1 is an easy fault, and each one was caught by the first case that used the rule, so the number
 of cases (median 18) measures how often the generator reaches a rule, not how sharp the oracle is.
 
-**Real faults.** @@CLEAN@@
+**Real faults.** 60,000 cases, 369,956 solves in 27 minutes; no crash, and 7 cases with a wrong optimum:
 
-**The same cases with the repair.** @@PATCHED@@
+- 1 is the diag fault (seed 200036449): 2.0432 instead of 2.1374 on the SCIPY and COO routes, right on the default route. 4 more cases raise an exception because
+  of the same fault, 3 of them on the default route too. (These 4 were counted with a summary line added after the run had been looked at.) So the generator meets this fault
+  **rarely**: 5 of the 1,274 cases that contain `diag`, 1 of them silent.
+- 6 contain `upper_tri`, which is why it is only generated on request. CVXPY declares it `(n, 1)` while its `.value` is `(n,)`, the open issue #3558. With the result
+  flattened by hand all six are right (`tests/test_triage.py`). They are not counted as a finding.
 
-**Would something simpler have noticed?** @@ABLATION@@
+1,766 cases have some hard failure, nearly all of them exceptions; 1,606 carry a label of the known ones listed below. Classes that match nothing known carry "no label" in
+`results/report-clean.md`. They were not looked into, and some may be CVXPY's documented limits.
+
+**The same cases with the repair.** 60,000 cases, 369,978 solves, no crash. The recorded failures differ from the first run in exactly 5 cases, the 5 above: all of them are
+now solved without any failure. The 6 `upper_tri` optima are still wrong, as expected, since the repair does not touch them.
+
+**Would something simpler have noticed?** With 7 wrong optima this says little, so here are the cases and no percentages. Comparing `.value` with NumPy, without solving, notices the
+6 `upper_tri` cases and misses the diag one. Comparing the routes with each other notices the diag case, because the default route was right there, and misses the other
+6. Comparing `Problem.value` with the solver's own optimum notices the diag case and 2 of the 6. So each of these 7 would have been noticed by one of the three
+simpler checks, and none of the three notices all of them. The list is under `wrong_optima` in `results/summary.json`.
 
 ## Failures that were already known
 

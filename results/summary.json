@@ -1,0 +1,319 @@
+{
+ "mutants": {
+  "setup": {
+   "seed0": 500000000,
+   "cases": 600,
+   "versions": {
+    "python": "3.12.3",
+    "machine": "aarch64",
+    "system": "Linux",
+    "cvxpy": "1.10.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "clarabel": "0.11.1",
+    "sparsediffpy": "0.10.0"
+   }
+  },
+  "total": 52,
+  "errors": [],
+  "rule_never_used": [
+   "cone:GeoMean",
+   "cone:lambda_sum_largest",
+   "cone:log_det",
+   "cone:MatrixFrac",
+   "cone:Pnorm",
+   "cone:HuberPerspectiveAtom",
+   "cone:PerspectiveAtom",
+   "cone:Power",
+   "cone:indicator",
+   "cone:SuppFuncAtom",
+   "cone:xexp",
+   "cone:von_neumann_entr",
+   "cone:quantum_rel_entr",
+   "cone:tr_inv",
+   "cone:Not",
+   "cone:And",
+   "cone:Or",
+   "cone:Xor",
+   "quad:Power"
+  ],
+  "rule_used": 33,
+  "caught_any_route": 33,
+  "caught_by_route": {
+   "default": 33,
+   "SCIPY": 33,
+   "COO": 33
+  },
+  "missed_though_used": {},
+  "median_cases_to_first_catch": 18
+ },
+ "clean": {
+  "setup": {
+   "generator": 1,
+   "seed0": 200000000,
+   "cases": 60000,
+   "routes": [
+    "default",
+    "SCIPY",
+    "COO"
+   ],
+   "patch": null,
+   "upper_tri": true,
+   "versions": {
+    "python": "3.12.3",
+    "machine": "aarch64",
+    "system": "Linux",
+    "cvxpy": "1.10.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "clarabel": "0.11.1",
+    "sparsediffpy": "0.10.0"
+   },
+   "seconds": 1624.2
+  },
+  "cases": 60000,
+  "solves": 369956,
+  "wrong_optimum_cases": 7,
+  "crashes": 0
+ },
+ "cases_to_first_hit": {
+  "diag (wrong optimum, gone with the repair)": {
+   "blocks": 15,
+   "block_size": 4000,
+   "blocks_with_hit": 1,
+   "median": 450,
+   "all": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    450,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "diag (exception, gone with the repair)": {
+   "blocks": 15,
+   "block_size": 4000,
+   "blocks_with_hit": 4,
+   "median": 2545.5,
+   "all": [
+    null,
+    null,
+    3478,
+    null,
+    null,
+    null,
+    1531,
+    3186,
+    null,
+    1905,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "broadcast_to 1-D (#3767)": {
+   "blocks": 15,
+   "block_size": 4000,
+   "blocks_with_hit": 15,
+   "median": 34,
+   "all": [
+    49,
+    34,
+    79,
+    44,
+    1,
+    70,
+    36,
+    117,
+    10,
+    8,
+    35,
+    6,
+    22,
+    5,
+    3
+   ]
+  },
+  "upper_tri (#3558)": {
+   "blocks": 15,
+   "block_size": 4000,
+   "blocks_with_hit": 15,
+   "median": 139,
+   "all": [
+    841,
+    16,
+    105,
+    139,
+    228,
+    117,
+    67,
+    296,
+    197,
+    658,
+    72,
+    492,
+    713,
+    18,
+    124
+   ]
+  }
+ },
+ "wrong_optima": [
+  {
+   "seed": 200005099,
+   "ops": [
+    "upper_tri",
+    "tv"
+   ],
+   "gone_with_repair": false,
+   "flagged_by": [
+    "dotvalue"
+   ],
+   "label": "upper_tri declares (n, 1), its .value is (n,): issue #3558, PR #3561"
+  },
+  {
+   "seed": 200006701,
+   "ops": [
+    "upper_tri",
+    "fancy",
+    "tv",
+    "transpose"
+   ],
+   "gone_with_repair": false,
+   "flagged_by": [
+    "dotvalue"
+   ],
+   "label": "upper_tri declares (n, 1), its .value is (n,): issue #3558, PR #3561"
+  },
+  {
+   "seed": 200011075,
+   "ops": [
+    "upper_tri",
+    "add",
+    "diff",
+    "max"
+   ],
+   "gone_with_repair": false,
+   "flagged_by": [
+    "dotvalue",
+    "selfcheck"
+   ],
+   "label": "upper_tri declares (n, 1), its .value is (n,): issue #3558, PR #3561"
+  },
+  {
+   "seed": 200017449,
+   "ops": [
+    "upper_tri",
+    "mask",
+    "tv"
+   ],
+   "gone_with_repair": false,
+   "flagged_by": [
+    "dotvalue"
+   ],
+   "label": "upper_tri declares (n, 1), its .value is (n,): issue #3558, PR #3561"
+  },
+  {
+   "seed": 200030007,
+   "ops": [
+    "upper_tri",
+    "hstack",
+    "index",
+    "norm2",
+    "scale"
+   ],
+   "gone_with_repair": false,
+   "flagged_by": [
+    "dotvalue"
+   ],
+   "label": "upper_tri declares (n, 1), its .value is (n,): issue #3558, PR #3561"
+  },
+  {
+   "seed": 200036449,
+   "ops": [
+    "diag",
+    "vstack",
+    "matmul_left",
+    "sigma_max"
+   ],
+   "gone_with_repair": true,
+   "flagged_by": [
+    "routes",
+    "selfcheck"
+   ],
+   "label": null
+  },
+  {
+   "seed": 200045111,
+   "ops": [
+    "upper_tri",
+    "mul",
+    "transpose",
+    "sum_smallest"
+   ],
+   "gone_with_repair": false,
+   "flagged_by": [
+    "dotvalue",
+    "selfcheck"
+   ],
+   "label": "upper_tri declares (n, 1), its .value is (n,): issue #3558, PR #3561"
+  }
+ ],
+ "exceptions_gone_with_repair": 4,
+ "other_checks_that_flag_the_same_case": {
+  "wrong_optimum_cases": 7,
+  "none_of_the_three": 0,
+  "dotvalue": 6,
+  "routes": 1,
+  "selfcheck": 3
+ },
+ "patched": {
+  "setup": {
+   "generator": 1,
+   "seed0": 200000000,
+   "cases": 60000,
+   "routes": [
+    "default",
+    "SCIPY",
+    "COO"
+   ],
+   "patch": "diag",
+   "upper_tri": true,
+   "versions": {
+    "python": "3.12.3",
+    "machine": "aarch64",
+    "system": "Linux",
+    "cvxpy": "1.10.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "clarabel": "0.11.1",
+    "sparsediffpy": "0.10.0"
+   },
+   "seconds": 1626.6
+  },
+  "cases": 60000,
+  "solves": 369978,
+  "wrong_optimum_cases": 6,
+  "wrong_optimum_seeds": [
+   200005099,
+   200006701,
+   200011075,
+   200017449,
+   200030007,
+   200045111
+  ],
+  "crashes": 0
+ }
+}

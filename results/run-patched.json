@@ -1,0 +1,23 @@
+{
+ "generator": 1,
+ "seed0": 200000000,
+ "cases": 60000,
+ "routes": [
+  "default",
+  "SCIPY",
+  "COO"
+ ],
+ "patch": "diag",
+ "upper_tri": true,
+ "versions": {
+  "python": "3.12.3",
+  "machine": "aarch64",
+  "system": "Linux",
+  "cvxpy": "1.10.0",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "clarabel": "0.11.1",
+  "sparsediffpy": "0.10.0"
+ },
+ "seconds": 1626.6
+}
