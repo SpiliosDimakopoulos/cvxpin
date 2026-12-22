@@ -44,11 +44,14 @@ def shorter_text(a):
 
 def candidates(rec):
     n = len(rec["steps"])
+    x = np.asarray(rec["x0"])
+    distinct = np.arange(1, x.size + 1).reshape(x.shape).tolist()
     for i in reversed(range(n)):
-        yield {**rec, "steps": rec["steps"][:i] + rec["steps"][i + 1:]}
+        less = {**rec, "steps": rec["steps"][:i] + rec["steps"][i + 1:]}
+        yield less
+        yield {**less, "x0": distinct, "w": None}          # the present X0 may hide the failure once the step is gone
     if rec["w"] is not None:
         yield {**rec, "w": None}
-    x = np.asarray(rec["x0"])
     for ax in range(x.ndim):
         yield {**rec, "x0": np.take(x, 0, axis=ax).tolist()}
         if x.shape[ax] > 1:
@@ -84,7 +87,7 @@ def candidates(rec):
         if "c" in st:
             for a in simpler_arrays(st["c"]):
                 yield with_step(i, c=shorter_text(a))
-    for a in simpler_arrays(rec["x0"]):
+    for a in list(simpler_arrays(rec["x0"]))[1:]:           # not all ones: equal entries hide a misplaced one
         yield {**rec, "x0": shorter_text(a)}
 
 

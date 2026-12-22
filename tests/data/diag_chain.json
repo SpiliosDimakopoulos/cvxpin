@@ -1,0 +1,1 @@
+{"recipe":{"x0":[[1.2,-0.5,2.1],[0.3,-1.7,0.9],[2.2,0.4,-0.6]],"steps":[{"op":"neg"},{"op":"diag","k":-1},{"op":"vstack"},{"op":"scale","c":0.7,"param":true},{"op":"norm_inf","axis":1,"kd":true}],"w":[[0.5],[1.1]]}}
