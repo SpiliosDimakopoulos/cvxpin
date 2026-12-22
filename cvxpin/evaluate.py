@@ -65,6 +65,30 @@ def first_hits(cases, seed0, total, block, hit):
     return out
 
 
+HARD = {"optimum", "status", "raise", "build", "crash"}
+
+
+def failure_lines(cases):
+    """{seed: one JSON-able line for each failing case}: kind | exception | known tracker entry | routes."""
+    from .known import label
+    lines = {}
+    for c in cases:
+        groups = {}
+        for f in c.get("fails", []):
+            groups.setdefault((f["kind"], f.get("exc") or "", (label(f, c["recipe"]) or "").split(": ")[-1]), set()).add(f.get("route") or "-")
+        if groups:
+            lines[c["seed"]] = {"seed": c["seed"], "ops": " ".join(c["ops"]), "solves": c.get("solves", 0),
+                                "fails": sorted(" | ".join(k) + " | " + " ".join(sorted(v)) for k, v in groups.items())}
+    return lines
+
+
+def export(out, name, cases):
+    lines = failure_lines(cases)
+    with open(os.path.join(out, f"failures-{name}.jsonl"), "w", encoding="utf-8", newline="\n") as f:
+        f.writelines(json.dumps(l) + "\n" for l in lines.values())
+    return lines
+
+
 def summary(out, clean, patched, block=4000):
     from .known import label
     res = {}
@@ -83,7 +107,6 @@ def summary(out, clean, patched, block=4000):
     if clean:
         head, cases = load(clean)
         pcases = {c["seed"]: c for c in load(patched)[1]} if patched else {}
-        HARD = {"optimum", "status", "raise", "build", "crash"}
 
         def repaired(kind):
             """The case fails in this way, and with the repair the same case is solved at least as often and has no hard failure at all."""
@@ -107,8 +130,16 @@ def summary(out, clean, patched, block=4000):
         res["exceptions_gone_with_repair"] = sum(map(repaired("raise"), cases)) if patched else None
         res["other_checks_that_flag_the_same_case"] = {"wrong_optimum_cases": len(wrong), "none_of_the_three": sum(not c.get("ablation") for c in wrong),
                                                          **{k: sum(k in c["ablation"] for c in wrong) for k in ("dotvalue", "routes", "selfcheck")}}
+        hard = [c for c in cases if HARD & kinds(c)]
+        res["hard_failures"] = {"cases": len(hard), "with_a_known_label": sum(any(label(f, c["recipe"]) for f in c["fails"] if f["kind"] in HARD) for c in hard)}
+        res["cases_with_diag"] = sum("diag" in c.get("ops", []) for c in cases)
+        lines = export(out, "clean", cases)
     if patched:
         head, cases = load(patched)
+        after = export(out, "patched", cases)
+        if clean:
+            fails = lambda d, s: d.get(s, {}).get("fails")
+            res["cases_whose_failures_differ"] = [s for s in sorted(lines.keys() | after.keys()) if fails(lines, s) != fails(after, s)]
         res["patched"] = {"setup": head, "cases": sum("ops" in c for c in cases), "solves": sum(c.get("solves", 0) for c in cases),
                           "wrong_optimum_cases": sum("optimum" in kinds(c) for c in cases), "wrong_optimum_seeds": [c["seed"] for c in cases if "optimum" in kinds(c)][:20],
                           "crashes": sum("crash" in c for c in cases)}

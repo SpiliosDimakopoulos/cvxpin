@@ -279,6 +279,18 @@
   "routes": 1,
   "selfcheck": 3
  },
+ "hard_failures": {
+  "cases": 1766,
+  "with_a_known_label": 1606
+ },
+ "cases_with_diag": 1274,
+ "cases_whose_failures_differ": [
+  200011477,
+  200025530,
+  200031185,
+  200036449,
+  200037904
+ ],
  "patched": {
   "setup": {
    "generator": 1,

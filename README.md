@@ -41,7 +41,8 @@ along the wrong axis. `patches/diag_mat.patch` changes that line, adds two behav
 
 Related work in CVXPY: PR [#3768](https://github.com/cvxpy/cvxpy/pull/3768) (open on 22 Dec 2026) meets the same `(n, 1)` declaration while fixing 1-D
 indexing and leaves it in place. Built and tried on main, it leaves the cases here unchanged. No issue or PR for the wrong optimum was found in a
-search of the tracker on 22 Dec 2026; that is a statement about the search, not a claim of priority.
+search of the tracker on 22 Dec 2026; that is a statement about the search, not a claim of priority. PR [#3808](https://github.com/cvxpy/cvxpy/pull/3808)
+(21 Dec 2026, by another contributor) reports a different silent wrong answer: `cp.diag` of a vector in geometric (DGP) programs.
 
 ## Install and use
 
@@ -85,7 +86,7 @@ of cases (median 18) measures how often the generator reaches a rule, not how sh
 `results/report-clean.md`. They were not looked into, and nothing is claimed about them.
 
 **The same cases with the repair.** 60,000 cases, 369,978 solves, no crash. The recorded failures differ from the first run in exactly 5 cases, the 5 above: all of them are
-now solved without any failure. The 6 `upper_tri` cases still differ, as expected, since the repair does not touch them. Compare
+now solved without any failure. The 6 `upper_tri` cases still differ, as expected, since the repair does not touch them. `eval summary` counts all this; compare
 `results/failures-clean.jsonl` with `results/failures-patched.jsonl`, one line for each failing case.
 
 **Would something simpler have noticed?** With 7 cases this says little, so here are the cases and no percentages. Comparing `.value` with NumPy, without solving, notices the

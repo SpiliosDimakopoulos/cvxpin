@@ -5,7 +5,7 @@ import json
 import pytest
 
 from cvxpin import ops
-from cvxpin.evaluate import summary
+from cvxpin.evaluate import failure_lines, summary
 from cvxpin.known import label
 from cvxpin.oracle import check
 from cvxpin.recipe import generate, ops_of, script
@@ -49,7 +49,7 @@ def test_a_repair_counts_only_when_the_case_is_really_solved(tmp_path):
     bad = {"kind": "optimum", "route": "default"}
     clean = [{"seed": s, "ops": ["diag"], "solves": 6, "dcp": True, "fails": [bad], "ablation": [], "recipe": {"steps": []}} for s in range(1, 5)]
     ok = {"ops": ["diag"], "solves": 6, "dcp": True}
-    patched = [{"seed": 1, **ok}, {"seed": 2, "crash": 1}, {"seed": 3, **ok, "solves": 2}, {"seed": 4, **ok, "fails": [{"kind": "raise"}]}]
+    patched = [{"seed": 1, **ok}, {"seed": 2, "crash": 1}, {"seed": 3, **ok, "solves": 2}, {"seed": 4, **ok, "fails": [{"kind": "raise"}], "recipe": {"steps": []}}]
     for name, rows in (("a", clean), ("b", patched)):
         (tmp_path / name).mkdir()
         (tmp_path / name / "run.json").write_text(json.dumps({"seed0": 1, "cases": 4}))
@@ -57,3 +57,9 @@ def test_a_repair_counts_only_when_the_case_is_really_solved(tmp_path):
     summary(str(tmp_path), str(tmp_path / "a"), str(tmp_path / "b"), block=4)
     res = json.loads((tmp_path / "summary.json").read_text())
     assert [w["gone_with_repair"] for w in res["wrong_optima"]] == [True, False, False, False]
+
+
+def test_failure_lines_group_routes_and_skip_sound_cases():
+    rec = generate(200036449, upper_tri=True)
+    lines = failure_lines([{"seed": 1, "ops": ["neg"], "solves": 6}, {"seed": 2, "ops": ["diag"], "recipe": rec, **check(rec)}])
+    assert list(lines) == [2] and lines[2]["fails"] == ["optimum |  |  | COO SCIPY"]
