@@ -1,0 +1,125 @@
+[
+ {
+  "seed": 1003183,
+  "params": false,
+  "recipe": [
+   "X(3, 3)",
+   "diag(-1)",
+   "vstack",
+   "/c",
+   "scalene(axis=None,kd=False,q=4.0)"
+  ],
+  "found_on": [
+   "COO",
+   "CPP",
+   "SCIPY"
+  ],
+  "solver_optimum": 19.973879279662828,
+  "true_optimum": 16.74045970009372
+ },
+ {
+  "seed": 1014257,
+  "params": false,
+  "recipe": [
+   "X(2, 2)",
+   "diag(0)",
+   "vstack",
+   "concat(1)",
+   "cummax(axis=None,kd=False,q=2.0)",
+   "c(1, 2)@"
+  ],
+  "found_on": [
+   "COO",
+   "SCIPY"
+  ],
+  "solver_optimum": -20.640692003757916,
+  "true_optimum": -8.057201000000003
+ },
+ {
+  "seed": 2000411,
+  "params": false,
+  "recipe": [
+   "X(3, 3)",
+   "diag(1)",
+   "@c(2, 2)",
+   "vec(C)",
+   "min(axis=0,kd=False,q=3.0)"
+  ],
+  "found_on": [
+   "COO",
+   "CPP",
+   "SCIPY"
+  ],
+  "solver_optimum": -0.4573799984261329,
+  "true_optimum": -2.0328
+ },
+ {
+  "seed": 2020804,
+  "params": false,
+  "recipe": [
+   "X(3, 3)",
+   "diag(-1)",
+   "vstack",
+   "cummax(axis=0,kd=True,q=1.5)",
+   "swap(1,0)"
+  ],
+  "found_on": [
+   "COO",
+   "CPP",
+   "SCIPY"
+  ],
+  "solver_optimum": 3.794850008523368,
+  "true_optimum": 4.34675
+ },
+ {
+  "seed": 2027436,
+  "params": true,
+  "recipe": [
+   "X(3, 3)",
+   "diag(-1)",
+   "vstack",
+   "norm_inf(axis=1,kd=True,q=3.0)"
+  ],
+  "found_on": [
+   "COO",
+   "CPP",
+   "SCIPY"
+  ],
+  "solver_optimum": 6.164099988075676,
+  "true_optimum": 4.615500000000001
+ },
+ {
+  "seed": 2036318,
+  "params": false,
+  "recipe": [
+   "X(3, 3)",
+   "diag(-1)",
+   "broadcast(2, 2)",
+   "*c(2, 1)",
+   "norm2(axis=1,kd=True,q=2.0)",
+   "sum(axis=(0, 1),kd=True)"
+  ],
+  "found_on": [
+   "COO",
+   "SCIPY"
+  ],
+  "solver_optimum": 2.4264149951269838,
+  "true_optimum": 2.221863744148705
+ },
+ {
+  "seed": 2044765,
+  "params": false,
+  "recipe": [
+   "X(3, 3)",
+   "diag(-1)",
+   "broadcast(2, 2)",
+   "square(axis=None,kd=False,q=1.5)"
+  ],
+  "found_on": [
+   "COO",
+   "SCIPY"
+  ],
+  "solver_optimum": 4.274864999999998,
+  "true_optimum": 4.235265
+ }
+]

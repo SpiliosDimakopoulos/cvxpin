@@ -1,0 +1,66 @@
+diff --git a/cvxpy/lin_ops/lin_utils.py b/cvxpy/lin_ops/lin_utils.py
+index 96fbb2b..38151e8 100644
+--- a/cvxpy/lin_ops/lin_utils.py
++++ b/cvxpy/lin_ops/lin_utils.py
+@@ -470,7 +470,7 @@ def diag_mat(operator, k: int = 0):
+     LinOp
+        LinOp representing the matrix diagonal.
+     """
+-    shape = (operator.shape[0] - abs(k), 1)
++    shape = (operator.shape[0] - abs(k),)
+     return lo.LinOp(lo.DIAG_MAT, shape, [operator], k)
+ 
+ 
+diff --git a/cvxpy/tests/test_atoms.py b/cvxpy/tests/test_atoms.py
+index 6b04bd2..b799022 100644
+--- a/cvxpy/tests/test_atoms.py
++++ b/cvxpy/tests/test_atoms.py
+@@ -1166,6 +1166,35 @@ class TestAtoms(BaseTest):
+         X = cp.diag(Variable(5), 1)
+         self.assertEqual(X.size, 36)
+ 
++    def test_diag_mat_composition(self) -> None:
++        """The diagonal of a matrix is a 1-D vector for the expression around it."""
++        X0 = np.arange(1.0, 10.0).reshape(3, 3)
++        for k in [0, 1, -1]:
++            X = Variable((3, 3))
++            d, d0 = cp.diag(X, k=k), np.diag(X0, k=k)
++            n = d0.size
++            C = np.arange(1.0, n * n + 1).reshape(n, n)
++            for expr, expected in [
++                (cp.multiply(C, d), C * d0),
++                (d + C, d0 + C),
++                (d @ C, d0 @ C),
++                (cp.vstack([d, 2 * d]), np.vstack([d0, 2 * d0])),
++            ]:
++                self.assertEqual(expr.shape, expected.shape)
++                W = np.arange(1.0, expected.size + 1).reshape(expected.shape)
++                t = Variable()
++                prob = cp.Problem(cp.Minimize(t), [cp.sum(cp.multiply(W, expr)) <= t, X == X0])
++                prob.solve(solver=cp.CLARABEL)
++                self.assertAlmostEqual(t.value, (W * expected).sum(), places=3)
++
++    def test_diag_mat_broadcast_constraint(self) -> None:
++        """A solution reported as optimal satisfies the constraint as NumPy broadcasts it."""
++        A = np.array([[1.0, 2.0], [4.0, 8.0]])
++        X = Variable((3, 3))
++        prob = cp.Problem(cp.Minimize(cp.sum_squares(X)), [cp.multiply(A, cp.diag(X, k=1)) + 1 <= 0])
++        prob.solve(solver=cp.CLARABEL)
++        self.assertItemsAlmostEqual(np.diag(X.value, k=1), [-1, -0.5], places=3)
++
+     def test_trace(self) -> None:
+         """Test the trace atom.
+         """
+diff --git a/cvxpy/tests/test_lin_ops.py b/cvxpy/tests/test_lin_ops.py
+index 03735a2..b2b0d52 100644
+--- a/cvxpy/tests/test_lin_ops.py
++++ b/cvxpy/tests/test_lin_ops.py
+@@ -144,7 +144,7 @@ class test_lin_ops(BaseTest):
+         self.assertEqual(lu.transpose(lu.create_var((2, 3, 4)), axes=(2, 0, 1)).shape, (4, 2, 3))
+         self.assertEqual(lu.reshape(x, (4, 1)).type, lu.lo.RESHAPE)
+         self.assertEqual(lu.diag_vec(lu.create_var((2, 1))).shape, (2, 2))
+-        self.assertEqual(lu.diag_mat(x).shape, (2, 1))
++        self.assertEqual(lu.diag_mat(x).shape, (2,))
+         self.assertEqual(lu.upper_tri(x).shape, (1, 1))
+         self.assertEqual(lu.hstack([x, y], (2, 4)).type, lu.lo.HSTACK)
+         self.assertEqual(lu.vstack([x, y], (4, 2)).type, lu.lo.VSTACK)
