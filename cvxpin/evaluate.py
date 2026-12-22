@@ -83,17 +83,29 @@ def summary(out, clean, patched, block=4000):
     if clean:
         head, cases = load(clean)
         pcases = {c["seed"]: c for c in load(patched)[1]} if patched else {}
-        diag = lambda c: "optimum" in kinds(c) and c["seed"] in pcases and "optimum" not in kinds(pcases[c["seed"]])
+        HARD = {"optimum", "status", "raise", "build", "crash"}
+
+        def repaired(kind):
+            """The case fails in this way, and with the repair the same case is solved at least as often and has no hard failure at all."""
+            def hit(c):
+                q = pcases.get(c["seed"], {})
+                return kind in kinds(c) and "crash" not in q and q.get("ops") == c.get("ops") and q.get("solves", 0) >= max(c.get("solves", 0), 1) and not HARD & kinds(q)
+            return hit
+        diag = repaired("optimum")
         tag = lambda n: lambda c: any(n in (label(f, c["recipe"]) or "") for f in c.get("fails", []))
         res["clean"] = {"setup": head, "cases": sum("ops" in c for c in cases), "solves": sum(c.get("solves", 0) for c in cases),
                         "wrong_optimum_cases": sum("optimum" in kinds(c) for c in cases), "crashes": sum("crash" in c for c in cases)}
         res["cases_to_first_hit"] = {}
-        for name, hit in (("diag (wrong optimum, gone with the repair)", diag), ("broadcast_to 1-D (#3767)", tag("#3767")), ("upper_tri (#3558)", tag("#3558"))):
+        for name, hit in (("diag (wrong optimum, gone with the repair)", diag), ("diag (exception, gone with the repair)", repaired("raise")),
+                          ("broadcast_to 1-D (#3767)", tag("#3767")), ("upper_tri (#3558)", tag("#3558"))):
             h = first_hits(cases, head["seed0"], head["cases"], block, hit)
             got = [x for x in h if x]
             res["cases_to_first_hit"][name] = {"blocks": len(h), "block_size": block, "blocks_with_hit": len(got), "median": statistics.median(got) if got else None, "all": h}
         wrong = [c for c in cases if "optimum" in kinds(c)]
-        res["who_else_would_notice_the_wrong_optima"] = {"wrong_optimum_cases": len(wrong), "none_of_the_three": sum(not c.get("ablation") for c in wrong),
+        res["wrong_optima"] = [{"seed": c["seed"], "ops": c["ops"], "gone_with_repair": diag(c) if patched else None, "flagged_by": c["ablation"],
+                                "label": label(next(f for f in c["fails"] if f["kind"] == "optimum"), c["recipe"])} for c in wrong]
+        res["exceptions_gone_with_repair"] = sum(map(repaired("raise"), cases)) if patched else None
+        res["other_checks_that_flag_the_same_case"] = {"wrong_optimum_cases": len(wrong), "none_of_the_three": sum(not c.get("ablation") for c in wrong),
                                                          **{k: sum(k in c["ablation"] for c in wrong) for k in ("dotvalue", "routes", "selfcheck")}}
     if patched:
         head, cases = load(patched)

@@ -10,7 +10,7 @@ import numpy as np
 
 from .oracle import check, signature
 from .ops import OPS
-from .recipe import Invalid, plain, refit
+from .recipe import Invalid, apply_numpy, plain, refit
 from .runner import NO_WINDOW
 
 
@@ -91,6 +91,17 @@ def candidates(rec):
         yield {**rec, "x0": shorter_text(a)}
 
 
+def applicable(rec):
+    """Would the generator have used each operation on this input? The NumPy template is only right there: np.diff is the total variation of a
+    vector, not of a 1 x 2 matrix. A few draws, because an operation may also decline by chance."""
+    r, v = np.random.default_rng(0), np.asarray(rec["x0"], float)
+    for i, st in enumerate(rec["steps"]):
+        if all(OPS[st["op"]].propose(r, v) is None for _ in range(20)):
+            return False
+        v = apply_numpy(st, i, v)
+    return True
+
+
 def isolated(rec, routes, patch=None, timeout=120):
     """check() in its own process. A dead process is itself a failure of kind "crash"."""
     try:
@@ -118,7 +129,7 @@ def shrink(rec, fail, budget=1500, run=None):
     def holds(r):
         for f in run(r, routes)["fails"]:
             # keep a clear gap: a recipe near the tolerance is a poor example
-            if signature(f) == want and (f["kind"] != "optimum" or abs(f["got"] - f["want"]) > 1e-2 * (1 + abs(f["want"]))):
+            if signature(f) == want and f.get("form") == fail.get("form") and (f["kind"] != "optimum" or abs(f["got"] - f["want"]) > 1e-2 * (1 + abs(f["want"]))):
                 return True
         return False
     again = True
@@ -127,7 +138,7 @@ def shrink(rec, fail, budget=1500, run=None):
         for cand in candidates(rec):
             try:
                 cand = refit(cand)
-                if cost(cand) >= cost(rec):
+                if cost(cand) >= cost(rec) or not applicable(cand):
                     continue
                 trials += 1
                 if trials > budget:

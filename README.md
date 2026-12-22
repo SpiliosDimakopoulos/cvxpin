@@ -1,0 +1,103 @@
+# cvxpin
+
+A solve-level differential fuzzer for [CVXPY](https://github.com/cvxpy/cvxpy). Every problem it generates has an optimum that is known before
+solving, so it finds the quiet kind of fault: status `optimal`, wrong answer.
+
+## How it knows the right answer
+
+Take a random convex expression `e(X)` and positive weights `w`, and solve
+
+    minimise sum(w * e(X))   subject to   X == X0
+
+Only one `X` is feasible, so the optimum is `sum(w * e(X0))`, one NumPy evaluation. CVXPY cannot use that shortcut: it has to compile `e` into the
+solver's standard form. (Concave expressions are maximised.) A clearly different optimum with status `optimal` means that the problem CVXPY built is not
+the one NumPy reads, or, less likely, that the solver failed; each kind of finding has to be confirmed by hand. Two details matter:
+
+- The optimum is read from the solver's result (its optimal value, or the bound variable `t` in the second form), not from `Problem.value`. CVXPY recomputes `Problem.value` from the atoms, and that hides the fault.
+- Each problem is solved in two forms (expression in the objective, expression in a constraint) over the compilation routes `default`, `SCIPY` and
+  `COO`; expressions with `Parameter`s are solved again after the parameters have changed and come back.
+
+A failing case is shrunk while its failure stays the same, and printed as a short script that needs only CVXPY, NumPy and SciPy. The report runs each such script
+for a wrong optimum or an exception and says whether it shows the failure. Chunks of seeds run in child
+processes, so native code that dies costs one case, not the run.
+
+## What it found: `cp.diag(X, k)` combined with a matrix
+
+    $ python examples/diag_witness.py
+    cvxpy 1.10.0: optimal, d = [-1.   -0.25], objective 1.0625, constraint violated by 0.5000
+    right answer:         d = [-1.  -0.5], objective 1.2500, constraint violated by 0.0000
+
+Default settings, status `optimal`; the only warning is about the choice of compilation backend. The case is small enough to check by hand (see
+the docstring).
+
+Cause: `lin_utils.diag_mat` declares its result as a column `(n, 1)`, while the atom, like NumPy, says `(n,)`. Broadcasting then repeats the vector
+along the wrong axis. `patches/diag_mat.patch` changes that line, adds two behaviour tests, and changes the line of
+`test_lin_ops.test_constructors` that asserted the old shape.
+
+- Seen with 1.9.2, 1.10.0 and a build of main at `42f0010` (22 Dec 2026). Versions before 1.9.2 behave differently in the details and are not covered here.
+- With the patch on that build, CVXPY's own test suite gives @@SUITE@@.
+- The first version of the fuzzer (`history/pin4.py`) found it with 7 seeds, on the CPP, SCIPY and COO routes. Replayed on the default route of
+  1.10.0, 6 give a wrong optimum and 1 a `ValueError`; with the repair, none fails: `pytest tests/test_history.py`.
+
+Related work in CVXPY: PR [#3768](https://github.com/cvxpy/cvxpy/pull/3768) (open on 22 Dec 2026) meets the same `(n, 1)` declaration while fixing 1-D
+indexing and treats it as given. Built and tried on main, it leaves the cases here unchanged. No issue or PR for the wrong optimum was found in a
+search of the tracker on 22 Dec 2026; that is a statement about the search, not a claim of priority.
+
+## Install and use
+
+    uv sync
+    uv run pytest                                                          # about a minute
+    uv run python -m cvxpin fuzz --out runs/a --cases 2000 --workers 2      # seeds 1..2000
+    uv run python -m cvxpin report runs/a                                  # failure classes, each with a small script
+    uv run python -m cvxpin replay tests/data/diag_chain.json              # one recipe (a file or a seed)
+    uv run python -m cvxpin shrink tests/data/diag_chain.json              # make it small, print the script
+    uv run python -m cvxpin replay tests/data/diag_chain.json --patch diag # the same with the repair, in memory
+
+The `CPP` route is off by default: it is deprecated native code and can end the process. Turn it on with `--routes default,SCIPY,COO,CPP`.
+
+## Evaluation
+
+Seeds and sizes were fixed before the run. The raw data come from commit `a7c0039` on @@MACHINE@@; generator, oracle, injected faults and runner are
+unchanged since. Summary and report were made from the raw data with the code of this version. Results are in `results/`.
+
+    python -m cvxpin eval mutants --out ev --workers 2 --cases 600 --seed0 500000000
+    python -m cvxpin fuzz --out ev-clean   --cases 60000 --seed0 200000000 --workers 2 --upper-tri
+    python -m cvxpin fuzz --out ev-patched --cases 60000 --seed0 200000000 --workers 2 --upper-tri --patch diag
+    python -m cvxpin eval summary --out ev --clean ev-clean --patched ev-patched
+    python -m cvxpin report ev-clean
+
+**Injected faults.** Each of the 52 entries of CVXPY's two canonicalization tables was scaled by 1.1, one at a time, for at most 600 cases. The generator
+reached 33 of them, and all 33 were caught, on each of the three routes. The other 19 were never used, so they are **not tested** (`log_det`, `MatrixFrac`,
+`PerspectiveAtom`, `von_neumann_entr`, the logic atoms and others; the list is in `results/summary.json`). Read this as a check that the oracle
+works, not as a detection rate: a factor of 1.1 is an easy fault, and each one was caught by the first case that used the rule, so the number
+of cases (median 18) measures how often the generator reaches a rule, not how sharp the oracle is.
+
+**Real faults.** @@CLEAN@@
+
+**The same cases with the repair.** @@PATCHED@@
+
+**Would something simpler have noticed?** @@ABLATION@@
+
+## Failures that were already known
+
+The report labels possible matches instead of hiding them: 1-D `broadcast_to` on the default route (PR #3767), `keepdims` on a 1-D norm (issue #3700, PR #3617),
+the `.value` of `upper_tri` (issue #3558, PR #3561), numeric methods on sparse values (PR #3614). The fuzzer reached them by itself, but they are not
+findings of this project.
+
+## Limits
+
+- Only the operations in `cvxpin/ops.py`; small dense problems, up to 60 entries, plus sparse constants.
+- One solver (CLARABEL), tolerance 1e-3. `optimal_inaccurate` is counted apart and is not treated as a fault.
+- Pinning `X` says nothing about dual values, infeasible or unbounded problems, or how a fault shows when `X` is free.
+- `xexp` is generated but never solved: CVXPY cannot prove its argument nonnegative, so it is not DCP. A test pins this.
+- Failure classes, labels and the suspicion ranking are heuristics. Only the shrunk representative of a class is rerun with the diag repair.
+- For a concave expression in the objective, some routes report the optimum with the opposite sign; the oracle accepts either sign there. The second form
+  has no such freedom.
+
+## Prior art
+
+CVXPY has property tests with hypothesis (`test_fuzz_reshape.py`, `test_shape.py`, `test_expressions.py`); in a limited search no solve-level
+differential test was found there. Fuzzing of modelling tools has been studied before, for example for constraint modellers such as CPMpy
+([LIPIcs.CP.2024.29](https://doi.org/10.4230/LIPIcs.CP.2024.29)).
+
+`EXPLAIN.el.md` explains the project in Greek.

@@ -4,16 +4,32 @@ Exceptions are grouped by type and deepest CVXPY frame. Wrong optima have no fra
 that are left. Then the class representative is run once more with the diag repair on: this is the one causal test in the report, all the rest
 is a heuristic."""
 import math
+import subprocess
+import sys
 from collections import Counter
 
 from .known import label
-from .oracle import signature
+from .oracle import far, signature
 from .recipe import Invalid, ops_of, script
+from .runner import NO_WINDOW
 from .shrink import isolated, shrink
 
 
 def group_key(f, rec):
     return ("crash",) if f["kind"] == "crash" else (f["kind"], f["exc"], f["frame"]) if f.get("exc") else (f["kind"], "+".join(sorted(set(ops_of(rec)))))
+
+
+def reproduces(text, f):
+    """Run the printed script in its own process: does it show the recorded failure? None for kinds the script only prints."""
+    if f["kind"] not in ("optimum", "raise", "build"):
+        return None
+    p = subprocess.run([sys.executable, "-c", text], capture_output=True, timeout=120, **NO_WINDOW)
+    if f["kind"] != "optimum":
+        return p.returncode == 1 and f["exc"] in p.stderr.decode(errors="replace").strip().splitlines()[-1]
+    if p.returncode:
+        return False
+    got, want = p.stdout.decode().splitlines()[-1].split("true optimum (NumPy, X is pinned):")
+    return far(float(got.split(":")[1]), float(want))
 
 
 def ochiai(cases, kind="optimum"):
@@ -79,10 +95,12 @@ def classes(cases, per_kind=25, log=lambda s: None):
         route = g["fail"].get("route") or "default"
         try:
             after = isolated(g["small"], [route], patch="diag")["fails"]
-            g["gone_with_diag_patch"] = signature(g["fail"]) not in {signature(f) for f in after}
+            now = {signature(f) for f in after}       # any new exception, bad status or dead process leaves the question open
+            g["gone_with_diag_patch"] = False if signature(g["fail"]) in now else None if {"crash", "raise", "build", "status", "optimum"} & {s[0] for s in now} else True
         except Invalid:
             g["gone_with_diag_patch"] = None
         g["script"] = script(g["small"], None if route == "default" else route, g["fail"].get("form") or "epi", g["fail"]["kind"])
+        g["script_shows_it"] = reproduces(g["script"], g["fail"])
     return sorted(groups.values(), key=lambda g: -g["count"]), dict(pending)
 
 
@@ -99,11 +117,13 @@ def report(head, cases, per_kind=25, log=lambda s: None):
         L += ["Counted but not shrunk: " + ", ".join(f"{k} {n}" for k, n in pending.items()), ""]
     if sus:
         L += ["## Operations by suspicion (Ochiai, wrong optima only)", ""] + [f"- {s:.3f} `{o}`: {b} of its {t} cases" for s, o, b, t in sus[:6]] + [""]
-    L += ["## Failure classes", ""]
+    L += ["## Failure classes", "", f"Exceptions: every case is counted. Other kinds: the first {per_kind} cases of a kind are shrunk and counted, the rest is above. "
+          "\"Known\" is a possible match in the tracker. The repair is tried on the shrunk case only.", ""]
     for g in groups:
         L.append(f"### {' | '.join(map(str, g['key']))}: {g['count']} cases")
         L.append(f"- first shown by seed {g['seed']}; route {g['fail'].get('route')}; known: {g.get('known') or 'no label'}; gone with the diag repair: "
-                 f"{ {True: 'yes', False: 'no', None: 'n/a'}[g.get('gone_with_diag_patch')]}")
+                 f"{ {True: 'yes', False: 'no', None: 'n/a'}[g.get('gone_with_diag_patch')]}; "
+                 f"script checked: { {True: 'shows the failure', False: 'DOES NOT show it', None: 'n/a'}[g.get('script_shows_it')]}")
         if g["fail"].get("msg"):
             L.append(f"- message: `{g['fail']['msg']}`")
         if g.get("script"):
