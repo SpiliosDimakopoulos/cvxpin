@@ -1,6 +1,6 @@
 # cvxpin
 
-A solve-level differential fuzzer for [CVXPY](https://github.com/cvxpy/cvxpy). Every problem it generates has an optimum that is known before
+A solve-level differential fuzzer for [CVXPY](https://github.com/cvxpy/cvxpy). Every problem it solves has an optimum that is known before
 solving, so it finds the quiet kind of fault: status `optimal`, wrong answer.
 
 ## How it knows the right answer
@@ -9,11 +9,11 @@ Take a random convex expression `e(X)` and positive weights `w`, and solve
 
     minimise sum(w * e(X))   subject to   X == X0
 
-Only one `X` is feasible, so the optimum is `sum(w * e(X0))`, one NumPy evaluation. CVXPY cannot use that shortcut: it has to compile `e` into the
+Only one `X` is feasible, so the optimum is `sum(w * e(X0))`, one NumPy evaluation. CVXPY does not take that shortcut: it has to compile `e` into the
 solver's standard form. (Concave expressions are maximised.) A clearly different optimum with status `optimal` means that the problem CVXPY built is not
-the one NumPy reads, or, less likely, that the solver failed; each kind of finding has to be confirmed by hand. Two details matter:
+the one NumPy reads, or that something else is off (the declared shape, the solver); each kind of finding has to be confirmed by hand. Two details matter:
 
-- The optimum is read from the solver's result (its optimal value, or the bound variable `t` in the second form), not from `Problem.value`. CVXPY recomputes `Problem.value` from the atoms, and that hides the fault.
+- The optimum is read from the solver's result (its optimal value, or the bound variable `t` in the second form), not from `Problem.value`. CVXPY recomputes `Problem.value` from the atoms, and that can hide a fault.
 - Each problem is solved in two forms (expression in the objective, expression in a constraint) over the compilation routes `default`, `SCIPY` and
   `COO`; expressions with `Parameter`s are solved again after the parameters have changed and come back.
 
@@ -40,7 +40,7 @@ along the wrong axis. `patches/diag_mat.patch` changes that line, adds two behav
   1.10.0, 6 give a wrong optimum and 1 a `ValueError`; with the repair, none fails: `pytest tests/test_history.py`.
 
 Related work in CVXPY: PR [#3768](https://github.com/cvxpy/cvxpy/pull/3768) (open on 22 Dec 2026) meets the same `(n, 1)` declaration while fixing 1-D
-indexing and treats it as given. Built and tried on main, it leaves the cases here unchanged. No issue or PR for the wrong optimum was found in a
+indexing and leaves it in place. Built and tried on main, it leaves the cases here unchanged. No issue or PR for the wrong optimum was found in a
 search of the tracker on 22 Dec 2026; that is a statement about the search, not a claim of priority.
 
 ## Install and use
@@ -72,24 +72,26 @@ reached 33 of them, and all 33 were caught, on each of the three routes. The oth
 works, not as a detection rate: a factor of 1.1 is an easy fault, and each one was caught by the first case that used the rule, so the number
 of cases (median 18) measures how often the generator reaches a rule, not how sharp the oracle is.
 
-**Real faults.** 60,000 cases, 369,956 solves in 27 minutes; no crash, and 7 cases with a wrong optimum:
+**Real faults.** 60,000 cases, 369,956 solves in 27 minutes; no crash, and 7 cases whose optimum differs from NumPy's:
 
 - 1 is the diag fault (seed 200036449): 2.0432 instead of 2.1374 on the SCIPY and COO routes, right on the default route. 4 more cases raise an exception because
   of the same fault, 3 of them on the default route too. (These 4 were counted with a summary line added after the run had been looked at.) So the generator meets this fault
   **rarely**: 5 of the 1,274 cases that contain `diag`, 1 of them silent.
-- 6 contain `upper_tri`, which is why it is only generated on request. CVXPY declares it `(n, 1)` while its `.value` is `(n,)`, the open issue #3558. With the result
-  flattened by hand all six are right (`tests/test_triage.py`). They are not counted as a finding.
+- 6 contain `upper_tri`, which is why it is only generated on request. CVXPY declares it `(n, 1)` while its `.value` is `(n,)`, the open issue #3558. The solver
+  answers for the declared column and the NumPy side reads the vector; with the result flattened by hand all six agree (`tests/test_triage.py`). So this is that known
+  disagreement about the shape, not a wrong solve, and not a finding of this project.
 
 1,766 cases have some hard failure, nearly all of them exceptions; 1,606 carry a label of the known ones listed below. Classes that match nothing known carry "no label" in
-`results/report-clean.md`. They were not looked into, and some may be CVXPY's documented limits.
+`results/report-clean.md`. They were not looked into, and nothing is claimed about them.
 
 **The same cases with the repair.** 60,000 cases, 369,978 solves, no crash. The recorded failures differ from the first run in exactly 5 cases, the 5 above: all of them are
-now solved without any failure. The 6 `upper_tri` optima are still wrong, as expected, since the repair does not touch them.
+now solved without any failure. The 6 `upper_tri` cases still differ, as expected, since the repair does not touch them. Compare
+`results/failures-clean.jsonl` with `results/failures-patched.jsonl`, one line for each failing case.
 
-**Would something simpler have noticed?** With 7 wrong optima this says little, so here are the cases and no percentages. Comparing `.value` with NumPy, without solving, notices the
+**Would something simpler have noticed?** With 7 cases this says little, so here are the cases and no percentages. Comparing `.value` with NumPy, without solving, notices the
 6 `upper_tri` cases and misses the diag one. Comparing the routes with each other notices the diag case, because the default route was right there, and misses the other
 6. Comparing `Problem.value` with the solver's own optimum notices the diag case and 2 of the 6. So each of these 7 would have been noticed by one of the three
-simpler checks, and none of the three notices all of them. The list is under `wrong_optima` in `results/summary.json`.
+simpler checks, and none of the three notices all of them. The list is under `wrong_optima` (the tool's name for any optimum that differs) in `results/summary.json`.
 
 ## Failures that were already known
 
